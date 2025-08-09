@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>B2X Bucket de Imagens</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            margin: 20px auto;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            max-width: 1200px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .drop-zone {
+            border: 3px dashed #ccc;
+            border-radius: 10px;
+            padding: 60px 20px;
+            text-align: center;
+            margin: 20px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #667eea;
+            background: #e3f2fd;
+            transform: scale(1.02);
+        }
+        
+        .drop-zone:hover {
+            border-color: #667eea;
+            background: #f0f8ff;
+        }
+        
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .image-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .image-info {
+            padding: 15px;
+        }
+        
+        .image-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+        
+        .session-info {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .alert {
+            margin: 20px;
+            border-radius: 8px;
+        }
+        
+        .btn-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .url-input {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 0.85em;
+            width: 100%;
+            margin-top: 5px;
+        }
+        
+        .copy-btn {
+            background: #28a745;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        .copy-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Tela de Login -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="text-center mb-4">
+                <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                <h2 class="fw-bold">B2X Bucket</h2>
+                <p class="text-muted">Sistema de Gerenciamento de Imagens</p>
+            </div>
+
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Usuário</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                        <input type="text" class="form-control" id="username" required />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label">Senha</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input type="password" class="form-control" id="password" required />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-custom w-100 py-2">
+            <i class="fas fa-sign-in-alt me-2"></i>Entrar
+          </button>
+            </form>
+
+            <div id="loginError" class="alert alert-danger d-none mt-3"></div>
+
+            <div class="text-center mt-4">
+                <small class="text-muted">
+            <i class="fas fa-info-circle me-1"></i>
+            Use: <strong>b2x</strong> / <strong>b2x</strong>
+          </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela Principal -->
+    <div id="mainScreen" class="d-none">
+        <div class="main-container">
+            <!-- Header -->
+            <div class="header">
+                <div>
+                    <h3 class="mb-0">
+                        <i class="fas fa-cloud-upload-alt me-2"></i> B2X Bucket de Imagens
+                    </h3>
+                </div>
+                <div class="session-info">
+                    <div>
+                        <i class="fas fa-user me-1"></i>
+                        <span id="currentUser"></span>
+                    </div>
+                    <div>
+                        <i class="fas fa-clock me-1"></i> Sessão expira em: <span id="sessionTimer"></span>
+                    </div>
+                    <button class="btn btn-outline-light btn-sm mt-2" onclick="logout()">
+              <i class="fas fa-sign-out-alt me-1"></i>Sair
+            </button>
+                </div>
+            </div>
+
+            <!-- Área de Upload -->
+            <div class="drop-zone" id="dropZone">
+                <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                <h4>Arraste e solte suas imagens aqui</h4>
+                <p class="text-muted">ou clique para selecionar arquivos</p>
+                <input type="file" id="fileInput" multiple accept="image/*" class="d-none" />
+                <button class="btn btn-custom mt-3" onclick="$('#fileInput').click()">
+            <i class="fas fa-folder-open me-2"></i>Selecionar Imagens
+          </button>
+                <div class="mt-3">
+                    <small class="text-muted">Máximo: 5MB por imagem | Formatos: JPG, PNG, GIF, WebP</small
+            >
+          </div>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div id="uploadProgress" class="d-none">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="text-center">
+            <small id="progressText">Enviando...</small>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Carregando imagens...</p>
+            </div>
+
+            <!-- Alertas -->
+            <div id="alerts"></div>
+
+            <!-- Grid de Imagens -->
+            <div id="imageGrid" class="image-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        let isAuthenticated = false;
+        let sessionTimer;
+
+        $(document).ready(function() {
+            checkAuthStatus();
+            setupEventListeners();
+        });
+
+        // Verificar status de autenticação
+        function checkAuthStatus() {
+            $.get("/auth-status")
+                .done(function(data) {
+                    if (data.authenticated) {
+                        isAuthenticated = true;
+                        showMainScreen(data);
+                        loadImages();
+                        startSessionTimer(data.timeLeft);
+                    } else {
+                        showLoginScreen();
+                    }
+                })
+                .fail(function() {
+                    showLoginScreen();
+                });
+        }
+
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Login form
+            $("#loginForm").on("submit", function(e) {
+                e.preventDefault();
+                login();
+            });
+
+            // Drop zone events
+            const dropZone = $("#dropZone")[0];
+
+            dropZone.addEventListener("dragover", function(e) {
+                e.preventDefault();
+                $(this).addClass("dragover");
+            });
+
+            dropZone.addEventListener("dragleave", function(e) {
+                e.preventDefault();
+                $(this).removeClass("dragover");
+            });
+
+            dropZone.addEventListener("drop", function(e) {
+                e.preventDefault();
+                $(this).removeClass("dragover");
+                const files = e.dataTransfer.files;
+                handleFiles(files);
+            });
+
+            // File input change
+            $("#fileInput").on("change", function() {
+                const files = this.files;
+                handleFiles(files);
+            });
+
+            // File input click - parar propagação para evitar loop
+            $("#fileInput").on("click", function(e) {
+                e.stopPropagation();
+            });
+
+            // Click na drop zone
+            $("#dropZone").on("click", function(e) {
+                // Só ativar se o clique não foi no botão ou no input
+                if (!$(e.target).is('button') && !$(e.target).is('input') && e.target.id !== 'fileInput') {
+                    $("#fileInput").click();
+                }
+            });
+        }
+
+        // Login
+        function login() {
+            const username = $("#username").val();
+            const password = $("#password").val();
+
+            $.post("/login", {
+                    username,
+                    password
+                })
+                .done(function(data) {
+                    $("#loginError").addClass("d-none");
+                    checkAuthStatus();
+                })
+                .fail(function(xhr) {
+                    let error = "Erro no login";
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        error = xhr.responseJSON.error;
+                    }
+                    $("#loginError").removeClass("d-none").text(error);
+                });
+        }
+
+        // Logout
+        function logout() {
+            $.post("/logout").always(function() {
+                isAuthenticated = false;
+                clearInterval(sessionTimer);
+                showLoginScreen();
+            });
+        }
+
+        // Mostrar tela de login
+        function showLoginScreen() {
+            $("#mainScreen").addClass("d-none");
+            $("#loginScreen").removeClass("d-none");
+            $("#username").val("");
+            $("#password").val("");
+        }
+
+        // Mostrar tela principal
+        function showMainScreen(authData) {
+            $("#loginScreen").addClass("d-none");
+            $("#mainScreen").removeClass("d-none");
+            $("#currentUser").text(authData.username);
+        }
+
+        // Timer de sessão
+        function startSessionTimer(timeLeft) {
+            function updateTimer() {
+                const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+                const minutes = Math.floor(
+                    (timeLeft % (1000 * 60 * 60)) / (1000 * 60)
+                );
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+
+                $("#sessionTimer").text(
+                    `${hours.toString().padStart(2, "0")}:${minutes
+              .toString()
+              .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`
+                );
+
+                if (timeLeft <= 0) {
+                    clearInterval(sessionTimer);
+                    showAlert("Sessão expirada. Faça login novamente.", "warning");
+                    setTimeout(logout, 2000);
+                    return;
+                }
+
+                timeLeft -= 1000;
+            }
+
+            updateTimer();
+            sessionTimer = setInterval(updateTimer, 1000);
+        }
+
+        // Manipular arquivos
+        function handleFiles(files) {
+            if (!isAuthenticated) {
+                showAlert("Você precisa estar logado para fazer upload.", "danger");
+                return;
+            }
+
+            if (files.length === 0) return;
+
+            const formData = new FormData();
+            const validFiles = [];
+
+            // Validar arquivos
+            for (let file of files) {
+                if (!file.type.startsWith("image/")) {
+                    showAlert(`${file.name} não é uma imagem válida.`, "warning");
+                    continue;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    showAlert(`${file.name} é muito grande (máximo 5MB).`, "warning");
+                    continue;
+                }
+                validFiles.push(file);
+                formData.append("images", file);
+            }
+
+            if (validFiles.length === 0) return;
+
+            uploadFiles(formData, validFiles.length);
+        }
+
+        // Upload de arquivos
+        function uploadFiles(formData, fileCount) {
+            $("#uploadProgress").removeClass("d-none");
+            $("#progressFill").css("width", "0%");
+            $("#progressText").text("Preparando upload...");
+
+            $.ajax({
+                    url: "/upload",
+                    type: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    xhr: function() {
+                        const xhr = new window.XMLHttpRequest();
+                        xhr.upload.addEventListener("progress", function(e) {
+                            if (e.lengthComputable) {
+                                const percentComplete = (e.loaded / e.total) * 100;
+                                $("#progressFill").css("width", percentComplete + "%");
+                                $("#progressText").text(
+                                    `Enviando... ${Math.round(percentComplete)}%`
+                                );
+                            }
+                        });
+                        return xhr;
+                    },
+                })
+                .done(function(data) {
+                    $("#uploadProgress").addClass("d-none");
+                    showAlert(
+                        `${data.files.length} imagem(ns) enviada(s) com sucesso!`,
+                        "success"
+                    );
+                    loadImages();
+                })
+                .fail(function(xhr) {
+                    $("#uploadProgress").addClass("d-none");
+                    let error = "Erro no upload";
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        error = xhr.responseJSON.error;
+                    }
+                    showAlert(error, "danger");
+                });
+        }
+
+        // Carregar imagens
+        function loadImages() {
+            if (!isAuthenticated) return;
+
+            $("#loading").show();
+
+            $.get("/images")
+                .done(function(images) {
+                    $("#loading").hide();
+                    displayImages(images);
+                })
+                .fail(function(xhr) {
+                    $("#loading").hide();
+                    if (xhr.status === 401) {
+                        logout();
+                    } else {
+                        showAlert("Erro ao carregar imagens.", "danger");
+                    }
+                });
+        }
+
+        // Exibir imagens
+        function displayImages(images) {
+            const grid = $("#imageGrid");
+            grid.empty();
+
+            if (images.length === 0) {
+                grid.html(`
+                    <div class="col-12 text-center py-5">
+                        <i class="fas fa-images fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Nenhuma imagem encontrada</h5>
+                        <p class="text-muted">Faça upload de suas primeiras imagens!</p>
+                    </div>
+                `);
+                return;
+            }
+
+            images.forEach(function(image) {
+                const card = $(`
+                    <div class="image-card">
+                        <img src="${image.url}" alt="${
+            image.filename
+          }" loading="lazy">
+                        <div class="image-info">
+                            <h6 class="mb-1">${image.filename}</h6>
+                            <small class="text-muted">
+                                ${formatFileSize(image.size)} • 
+                                ${formatDate(image.created)}
+                            </small>
+                            <div class="image-actions">
+                                <input type="text" class="url-input" value="${
+                                  image.url
+                                }" readonly>
+                                <button class="copy-btn" onclick="copyToClipboard('${
+                                  image.url
+                                }')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteImage('${
+                                  image.filename
+                                }')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+                grid.append(card);
+            });
+        }
+
+        // Deletar imagem
+        function deleteImage(filename) {
+            if (!confirm("Tem certeza que deseja deletar esta imagem?")) return;
+
+            $.ajax({
+                    url: `/image/${filename}`,
+                    type: "DELETE",
+                })
+                .done(function() {
+                    showAlert("Imagem deletada com sucesso!", "success");
+                    loadImages();
+                })
+                .fail(function(xhr) {
+                    if (xhr.status === 401) {
+                        logout();
+                    } else {
+                        showAlert("Erro ao deletar imagem.", "danger");
+                    }
+                });
+        }
+
+        // Copiar URL
+        function copyToClipboard(url) {
+            navigator.clipboard.writeText(url).then(function() {
+                showAlert("URL copiada para a área de transferência!", "info");
+            });
+        }
+
+        // Mostrar alertas
+        function showAlert(message, type) {
+            const alert = $(`
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+
+            $("#alerts").append(alert);
+
+            setTimeout(function() {
+                alert.fadeOut(function() {
+                    $(this).remove();
+                });
+            }, 5000);
+        }
+
+        // Formatar tamanho do arquivo
+        function formatFileSize(bytes) {
+            if (bytes === 0) return "0 B";
+            const k = 1024;
+            const sizes = ["B", "KB", "MB", "GB"];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+        }
+
+        // Formatar data
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return (
+                date.toLocaleDateString("pt-BR") +
+                " " +
+                date.toLocaleTimeString("pt-BR")
+            );
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
